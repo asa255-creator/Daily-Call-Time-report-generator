@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <base target="_top">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      color: #202124;
+      background: #fff;
+      padding: 12px;
+    }
+
+    h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #1a73e8;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-top: 10px;
+      margin-bottom: 3px;
+    }
+
+    select, input[type="text"], input[type="password"],
+    input[type="datetime-local"] {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: #1a73e8;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    button {
+      flex: 1;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-primary   { background: #1a73e8; color: #fff; }
+    .btn-primary:hover   { background: #1557b0; }
+    .btn-danger    { background: #d93025; color: #fff; }
+    .btn-danger:hover    { background: #a52714; }
+    .btn-secondary { background: #f1f3f4; color: #3c4043; }
+    .btn-secondary:hover { background: #e0e0e0; }
+
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .section {
+      border: 1px solid #e8eaed;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #5f6368;
+      margin-bottom: 8px;
+    }
+
+    .collapsible-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      color: #1a73e8;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: underline;
+      display: block;
+      margin-top: 6px;
+      flex: none;
+    }
+
+    #addAccountForm {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .preset-grid button {
+      font-size: 11px;
+      padding: 5px;
+    }
+
+    .custom-dates { margin-top: 8px; }
+
+    #status {
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      min-height: 28px;
+      display: none;
+    }
+
+    #status.success { background: #e6f4ea; color: #137333; display: block; }
+    #status.error   { background: #fce8e6; color: #c5221f; display: block; }
+    #status.info    { background: #e8f0fe; color: #1a73e8; display: block; }
+
+    .mock-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .mock-row input[type="checkbox"] { width: auto; }
+    .mock-row label { margin: 0; font-weight: normal; }
+
+    hr { border: none; border-top: 1px solid #e8eaed; margin: 10px 0; }
+  </style>
+</head>
+<body>
+
+  <h2>Call Time Report</h2>
+
+  <!-- ====================================================================
+       ACCOUNT SECTION
+       ==================================================================== -->
+  <div class="section">
+    <div class="section-title">Account</div>
+
+    <label for="accountSelect">Select account</label>
+    <select id="accountSelect">
+      <option value="">— loading… —</option>
+    </select>
+
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn-danger btn-sm" id="deleteAccountBtn" onclick="deleteAccount()">Delete selected</button>
+      <button class="collapsible-btn" onclick="toggleAddForm()" style="text-align:right;">+ Add account</button>
+    </div>
+
+    <div id="addAccountForm">
+      <label for="newName">Display name</label>
+      <input type="text" id="newName" placeholder="e.g. My Campaign 2026">
+      <label for="newKey">API key</label>
+      <input type="password" id="newKey" placeholder="Paste API key here">
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn-primary" onclick="saveAccount()">Save account</button>
+        <button class="btn-secondary" onclick="toggleAddForm()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       TIME WINDOW SECTION
+       ==================================================================== -->
+  <div class="section">
+    <div class="section-title">Time window</div>
+
+    <div class="preset-grid">
+      <button class="btn-secondary" onclick="setPreset('today')">Today</button>
+      <button class="btn-secondary" onclick="setPreset('yesterday')">Yesterday</button>
+      <button class="btn-secondary" onclick="setPreset('7days')">Last 7 days</button>
+      <button class="btn-secondary" onclick="setPreset('30days')">Last 30 days</button>
+    </div>
+
+    <div class="custom-dates">
+      <label for="startDt">Custom start</label>
+      <input type="datetime-local" id="startDt">
+      <label for="endDt">Custom end</label>
+      <input type="datetime-local" id="endDt">
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       OPTIONS + GENERATE
+       ==================================================================== -->
+  <div class="mock-row">
+    <input type="checkbox" id="mockMode">
+    <label for="mockMode">Mock mode (bypass live API)</label>
+  </div>
+
+  <div class="btn-row" style="margin-top:10px;">
+    <button class="btn-primary" id="generateBtn" onclick="generate()">Generate report</button>
+  </div>
+
+  <div id="status"></div>
+
+  <!-- ====================================================================
+       JavaScript
+       ==================================================================== -->
+  <script>
+
+    // -----------------------------------------------------------------------
+    // Startup: load account list
+    // -----------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', function() {
+      loadAccounts();
+      setPreset('today');
+    });
+
+    function loadAccounts() {
+      google.script.run
+        .withSuccessHandler(populateAccounts)
+        .withFailureHandler(showError)
+        .getAccounts();
+    }
+
+    function populateAccounts(names) {
+      var sel = document.getElementById('accountSelect');
+      sel.innerHTML = '';
+      if (!names || names.length === 0) {
+        sel.innerHTML = '<option value="">— no accounts saved —</option>';
+        return;
+      }
+      names.forEach(function(n) {
+        var opt = document.createElement('option');
+        opt.value = n;
+        opt.textContent = n;
+        sel.appendChild(opt);
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Add / delete accounts
+    // -----------------------------------------------------------------------
+    function toggleAddForm() {
+      var form = document.getElementById('addAccountForm');
+      form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveAccount() {
+      var name = document.getElementById('newName').value.trim();
+      var key  = document.getElementById('newKey').value.trim();
+      if (!name) { showError('Display name is required.'); return; }
+      if (!key)  { showError('API key is required.'); return; }
+
+      setStatus('Saving…', 'info');
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(function() {
+          document.getElementById('newName').value = '';
+          document.getElementById('newKey').value  = '';
+          toggleAddForm();
+          setStatus('Account saved.', 'success');
+          loadAccounts();
+          setLoading(false);
+        })
+        .withFailureHandler(function(e) {
+          showError(e.message || String(e));
+          setLoading(false);
+        })
+        .saveAccount(name, key);
+    }
+
+    function deleteAccount() {
+      var sel  = document.getElementById('accountSelect');
+      var name = sel.value;
+      if (!name) { showError('No account selected.'); return; }
+      if (!confirm('Delete account "' + name + '"?')) return;
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(function() {
+          setStatus('Account deleted.', 'success');
+          loadAccounts();
+          setLoading(false);
+        })
+        .withFailureHandler(function(e) {
+          showError(e.message || String(e));
+          setLoading(false);
+        })
+        .deleteAccount(name);
+    }
+
+    // -----------------------------------------------------------------------
+    // Preset time windows
+    // -----------------------------------------------------------------------
+    function setPreset(preset) {
+      var now   = new Date();
+      var start, end;
+
+      switch (preset) {
+        case 'today':
+          start = dayStart(now);
+          end   = new Date(now);
+          break;
+        case 'yesterday':
+          var yest = new Date(now);
+          yest.setDate(yest.getDate() - 1);
+          start = dayStart(yest);
+          end   = dayEnd(yest);
+          break;
+        case '7days':
+          start = new Date(now);
+          start.setDate(start.getDate() - 7);
+          end   = new Date(now);
+          break;
+        case '30days':
+          start = new Date(now);
+          start.setDate(start.getDate() - 30);
+          end   = new Date(now);
+          break;
+        default:
+          return;
+      }
+
+      document.getElementById('startDt').value = toLocalInputValue(start);
+      document.getElementById('endDt').value   = toLocalInputValue(end);
+    }
+
+    function dayStart(d) {
+      var r = new Date(d);
+      r.setHours(0, 0, 0, 0);
+      return r;
+    }
+
+    function dayEnd(d) {
+      var r = new Date(d);
+      r.setHours(23, 59, 59, 0);
+      return r;
+    }
+
+    // Formats a Date as "YYYY-MM-DDTHH:MM" for datetime-local inputs (local time)
+    function toLocalInputValue(date) {
+      var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+      return date.getFullYear() + '-' +
+             pad(date.getMonth() + 1) + '-' +
+             pad(date.getDate())      + 'T' +
+             pad(date.getHours())     + ':' +
+             pad(date.getMinutes());
+    }
+
+    // -----------------------------------------------------------------------
+    // Generate report
+    // -----------------------------------------------------------------------
+    function generate() {
+      var accountName = document.getElementById('accountSelect').value;
+      var startVal    = document.getElementById('startDt').value;
+      var endVal      = document.getElementById('endDt').value;
+      var mockMode    = document.getElementById('mockMode').checked;
+
+      if (!accountName) { showError('Please select an account.'); return; }
+      if (!startVal || !endVal) { showError('Please set a time window.'); return; }
+
+      // datetime-local gives local time; convert to ISO string
+      var startDate = new Date(startVal);
+      var endDate   = new Date(endVal);
+
+      if (isNaN(startDate) || isNaN(endDate)) {
+        showError('Invalid date values.');
+        return;
+      }
+      if (endDate <= startDate) {
+        showError('End must be after start.');
+        return;
+      }
+
+      setStatus('Generating report' + (mockMode ? ' (mock mode)' : '') + '…', 'info');
+      setLoading(true);
+
+      var params = {
+        accountName: accountName,
+        startIso:    startDate.toISOString(),
+        endIso:      endDate.toISOString(),
+        mockMode:    mockMode,
+      };
+
+      google.script.run
+        .withSuccessHandler(function(msg) {
+          setStatus(msg, 'success');
+          setLoading(false);
+        })
+        .withFailureHandler(function(e) {
+          showError(e.message || String(e));
+          setLoading(false);
+        })
+        .generateReport(params);
+    }
+
+    // -----------------------------------------------------------------------
+    // UI helpers
+    // -----------------------------------------------------------------------
+    function setStatus(msg, type) {
+      var el = document.getElementById('status');
+      el.textContent = msg;
+      el.className   = type || 'info';
+    }
+
+    function showError(msg) {
+      setStatus('Error: ' + msg, 'error');
+      setLoading(false);
+    }
+
+    function setLoading(on) {
+      document.getElementById('generateBtn').disabled    = on;
+      document.getElementById('deleteAccountBtn').disabled = on;
+    }
+
+  </script>
+</body>
+</html>
